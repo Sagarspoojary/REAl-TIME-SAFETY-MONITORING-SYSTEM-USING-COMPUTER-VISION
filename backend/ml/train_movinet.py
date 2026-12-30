@@ -101,8 +101,8 @@ class VideoDataset(Dataset):
 
 
 def train_movinet(
-    dataset_dir: str = "dataset",
-    output_model_dir: str = "./movinet_violence_model",
+    dataset_dir: str = "backend/dataset",
+    output_model_dir: str = "backend/models/movinet_violence_model",
     epochs: int = 10,
     batch_size: int = 4,
     lr: float = 3e-4,
@@ -218,8 +218,8 @@ def train_movinet(
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Train MoViNet on Violence Detection Datasets")
-    parser.add_argument("--dataset-dir", type=str, default="dataset", help="Path to dataset root")
-    parser.add_argument("--output-dir", type=str, default="./movinet_violence_model", help="Save directory")
+    parser.add_argument("--dataset-dir", type=str, default="backend/dataset", help="Path to dataset root")
+    parser.add_argument("--output-dir", type=str, default="backend/models/movinet_violence_model", help="Save directory")
     parser.add_argument("--epochs", type=int, default=10, help="Number of training epochs")
     parser.add_argument("--batch-size", type=int, default=4, help="Batch size")
     parser.add_argument("--lr", type=float, default=3e-4, help="Learning rate")

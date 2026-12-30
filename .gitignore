@@ -1,12 +1,14 @@
+# Python & virtual environments
 venv/
+.venv/
 __pycache__/
 *.pyc
+*.pyo
+
+# Secrets & environment files
 .env
 .env.*
 !.env.example
-sentinel.db
-*.pt
-*.pth
 firebase-service-account.json
 *service-account*.json
 *credentials*.json
@@ -15,15 +17,35 @@ firebase-service-account.json
 *.p12
 *.pfx
 *.jks
-uploads/*
-!uploads/.gitkeep
-static/snapshots/*
-!static/snapshots/.gitkeep
-dataset/*
-!dataset/*/
-dataset/*/*
-!dataset/*/*/
-dataset/*/*/*
-!dataset/*/*/.gitkeep
-movinet_violence_model/
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
+
+# AI / ML weights & datasets
+*.pt
+*.pth
+backend/models/movinet_violence_model/
+backend/dataset/*
+!backend/dataset/*/
+backend/dataset/*/*
+!backend/dataset/*/*/
+backend/dataset/*/*/*
+!backend/dataset/*/*/.gitkeep
+
+# Runtime media
+backend/uploads/*
+!backend/uploads/.gitkeep
+backend/static/snapshots/*
+!backend/static/snapshots/.gitkeep
+
+# Frontend build & dependencies
+frontend/node_modules/
+frontend/dist/
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# OS
 .DS_Store
