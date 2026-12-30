@@ -1,0 +1,17 @@
+fastapi
+uvicorn[standard]
+jinja2
+python-multipart
+itsdangerous
+httpx
+firebase-admin
+python-dotenv
+ultralytics
+torch
+torchvision
+transformers
+opencv-python
+einops
+fvcore
+scikit-learn
+fpdf2

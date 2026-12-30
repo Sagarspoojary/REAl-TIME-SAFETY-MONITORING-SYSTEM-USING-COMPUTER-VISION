@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SentinelAI | Security Console & Threat Analysis</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .code-font { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-rose-500 selection:text-white">
+
+  <!-- Top App Navigation -->
+  <header class="border-b border-slate-800 bg-slate-900/80 backdrop-blur sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
+      
+      <!-- Brand & Mode Tabs -->
+      <div class="flex items-center space-x-6">
+        <div class="flex items-center space-x-3">
+          <div class="w-8 h-8 rounded-lg bg-rose-600/20 border border-rose-500/40 flex items-center justify-center text-rose-500 shadow-md shadow-rose-950">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          </div>
+          <span class="text-lg font-bold text-white tracking-tight">Sentinel<span class="text-rose-500">AI</span></span>
+        </div>
+
+        <!-- Navigation Tabs Switcher -->
+        <div class="flex items-center bg-slate-950 p-1 rounded-xl border border-slate-800">
+          <button id="tab-webcam-btn" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 text-white shadow-sm transition flex items-center space-x-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span>Live Webcam</span>
+          </button>
+          <button id="tab-upload-btn" class="px-3.5 py-1.5 text-xs font-medium text-slate-400 hover:text-white rounded-lg transition flex items-center space-x-1.5">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+            </svg>
+            <span>Video Forensics</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- GPS Telemetry Pill & User Profile -->
+      <div class="flex items-center space-x-4">
+        
+        <!-- Live GPS Telemetry Status Pill -->
+        <div id="gps-status-pill" class="hidden md:flex items-center space-x-2 px-3 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs">
+          <span id="gps-dot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <div class="flex flex-col text-right">
+            <span id="gps-address" class="text-[11px] font-medium text-slate-300 max-w-[200px] truncate">Acquiring GPS...</span>
+            <span id="gps-coords" class="text-[10px] text-slate-500 code-font">-- , --</span>
+          </div>
+          <button id="refreshGpsBtn" title="Refresh GPS Location" class="ml-1 p-1 hover:text-white text-slate-400 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+          </button>
+        </div>
+
+        <div class="hidden sm:flex items-center space-x-3 text-right">
+          <div>
+            <div class="text-xs font-semibold text-white">{{ user.name or "Security Operator" }}</div>
+            <div class="text-[11px] text-slate-400">{{ user.email }}</div>
+          </div>
+          <span class="px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded-full border {% if user.provider == 'google' %}bg-blue-500/10 text-blue-400 border-blue-500/30{% else %}bg-emerald-500/10 text-emerald-400 border-emerald-500/30{% endif %}">
+            {{ user.provider or "Local" }}
+          </span>
+        </div>
+
+        <a href="/logout" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-950 hover:text-rose-400 border border-slate-700 text-xs font-medium text-slate-300 transition flex items-center space-x-1.5">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+          </svg>
+          <span>Logout</span>
+        </a>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- Main Content Body -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-6 space-y-6">
+
+    <!-- System Notice -->
+    <div class="p-3.5 rounded-xl bg-slate-900/60 border border-slate-800 flex items-center justify-between">
+      <div class="flex items-center space-x-3">
+        <span class="relative flex h-2.5 w-2.5">
+          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+          <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+        </span>
+        <span class="text-xs text-slate-300 font-medium">Dual-Model Threat Engine Operational &bull; Live GPS Dispatched with SMTP Snapshot Alerting &bull; Auto-Audit Active</span>
+      </div>
+      <div class="text-[11px] text-slate-500 code-font">Phase 6 Complete</div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 1: Live Webcam Stream Monitor                        -->
+    <!-- ======================================================== -->
+    <div id="tab-webcam-content" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+      <!-- Stream Feed Panel -->
+      <div class="lg:col-span-2 bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 flex flex-col justify-between">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+          <div class="flex items-center space-x-2">
+            <span id="camera-status-dot" class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-white">Live Camera Telemetry Feed</h2>
+          </div>
+          <span class="text-xs text-slate-500 code-font">640x480 &bull; MJPEG Stream</span>
+        </div>
+
+        <!-- Video Stream Box -->
+        <div class="my-4 relative bg-black rounded-xl overflow-hidden min-h-[380px] flex items-center justify-center border border-slate-800/90 shadow-2xl">
+          <img id="webcamStream" class="hidden w-full h-auto max-h-[500px] object-contain" alt="Live Security Stream" />
+
+          <!-- Placeholder when Camera is stopped -->
+          <div id="webcamPlaceholder" class="flex flex-col items-center justify-center text-center p-8">
+            <div class="w-16 h-16 rounded-2xl bg-slate-800/60 border border-slate-700/60 flex items-center justify-center text-slate-500 mb-4 shadow-inner">
+              <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+              </svg>
+            </div>
+            <p class="text-sm font-medium text-slate-300">Camera Telemetry Standby</p>
+            <p class="text-xs text-slate-500 max-w-sm mt-1">
+              Click "Start Camera" to initialize the local video device and stream real-time YOLOv12m spatial bounding boxes, MoViNet temporal threat scores, and automated SMTP incident triggers.
+            </p>
+          </div>
+        </div>
+
+        <!-- Camera Control Action Bar -->
+        <div class="pt-4 border-t border-slate-800/80 flex items-center justify-between">
+          <div class="flex items-center space-x-3">
+            <button id="toggleCameraBtn" class="px-5 py-2.5 text-xs font-semibold rounded-xl bg-rose-600 hover:bg-rose-500 text-white shadow-lg shadow-rose-950/60 transition flex items-center space-x-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+              </svg>
+              <span id="cameraBtnText">Start Camera</span>
+            </button>
+            <span id="cameraStatusText" class="text-xs text-slate-400">Device offline</span>
+          </div>
+
+          <div class="text-[11px] text-slate-500 code-font">
+            Hardware: WebCam 0
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Telemetry Info Card -->
+      <div class="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-4">
+            <h2 class="text-sm font-bold uppercase tracking-wider text-white">Active Dispatch Protocol</h2>
+            <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+          </div>
+
+          <div class="space-y-4 text-xs">
+            <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800/80">
+              <div class="text-slate-500 uppercase tracking-wider text-[10px] font-semibold mb-1">Emergency SMTP Dispatch</div>
+              <p class="text-slate-300 leading-relaxed text-[11px]">
+                Upon violence detection, evidence snapshot is saved to disk and dispatched via SMTP with STARTTLS and Google Maps dispatch link.
+              </p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800/80">
+              <div class="text-slate-500 uppercase tracking-wider text-[10px] font-semibold mb-1">Cooldown Throttling</div>
+              <div class="text-slate-300 leading-relaxed text-[11px]">
+                30-second alert cooldown guard to prevent inbox flooding during sustained altercation events.
+              </div>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800/80">
+              <div class="text-slate-500 uppercase tracking-wider text-[10px] font-semibold mb-1">Decision Fusion Rule</div>
+              <p class="text-slate-300 leading-relaxed code-font text-[11px]">
+                is_violent = bool(weapon) or (person &gt;= 1 and prob &gt; 0.75)
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-6 pt-4 border-t border-slate-800 text-[11px] text-slate-500">
+          Background thread dispatch ensures zero stream jitter or frame drops.
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TAB 2: Asynchronous Video Upload Forensic Scanner        -->
+    <!-- ======================================================== -->
+    <div id="tab-upload-content" class="hidden space-y-6">
+
+      <!-- Upload Form Card -->
+      <div class="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-6">
+          <div class="flex items-center space-x-2">
+            <svg class="w-5 h-5 text-rose-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+            </svg>
+            <h2 class="text-sm font-bold uppercase tracking-wider text-white">Video Forensic Scanner</h2>
+          </div>
+          <span class="text-xs text-slate-500">Supports .mp4, .avi, .mkv, .mov</span>
+        </div>
+
+        <!-- Drag & Drop Zone -->
+        <form id="uploadForm" class="space-y-4">
+          <div id="dropZone" class="border-2 border-dashed border-slate-800 hover:border-rose-500/60 rounded-xl p-8 text-center bg-slate-950/40 transition cursor-pointer flex flex-col items-center justify-center">
+            <svg class="w-10 h-10 text-slate-500 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 13h6m-3-3v6m5 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+            <p class="text-sm font-medium text-slate-300">Click to browse or drag & drop surveillance video</p>
+            <div id="fileSelectionBar" class="flex items-center space-x-2 mt-1">
+              <p id="selectedFileName" class="text-xs text-rose-400 font-semibold">No file chosen</p>
+              <button id="clearSelectedFileBtn" type="button" class="hidden text-xs px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-950 text-slate-400 hover:text-rose-400 border border-slate-700 transition">Remove</button>
+            </div>
+            <input type="file" id="videoFileInput" accept=".mp4,.avi,.mkv,.mov" class="hidden" />
+          </div>
+
+          <div class="flex items-center justify-between">
+            <button id="deleteAllUploadsBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-rose-950 hover:text-rose-400 border border-slate-800 text-slate-400 text-xs font-medium transition flex items-center space-x-1.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              <span>Delete Server Uploads</span>
+            </button>
+
+            <button id="uploadSubmitBtn" type="submit" disabled class="px-6 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-50 disabled:cursor-not-allowed text-white text-xs font-semibold shadow-lg shadow-rose-950/50 transition flex items-center space-x-2">
+              <span id="uploadSpinner" class="hidden w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+              <span id="uploadBtnText">Submit for Forensic Analysis</span>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Analysis Progress & Verdict Card -->
+      <div id="analysisCard" class="hidden bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6">
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-6">
+          <h3 class="text-sm font-bold uppercase tracking-wider text-white">Forensic Analysis Report</h3>
+          <span id="jobStatusBadge" class="px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30">
+            Processing
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 text-xs">
+          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800">
+            <span class="text-slate-500 uppercase text-[10px] font-semibold block mb-1">Frames Analyzed</span>
+            <span id="reportFrames" class="text-lg font-bold text-white code-font">0</span>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800">
+            <span class="text-slate-500 uppercase text-[10px] font-semibold block mb-1">Peak Confidence</span>
+            <span id="reportConfidence" class="text-lg font-bold text-white code-font">0.0%</span>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800">
+            <span class="text-slate-500 uppercase text-[10px] font-semibold block mb-1">Detected Weapon</span>
+            <span id="reportWeapon" class="text-lg font-bold text-slate-300">None</span>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-950 border border-slate-800">
+            <span class="text-slate-500 uppercase text-[10px] font-semibold block mb-1">Detection Verdict</span>
+            <span id="reportVerdict" class="text-base font-bold text-slate-400">Analyzing...</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- SECTION: Incident Audit Log Table (Phase 6 Auto-Polling)  -->
+    <!-- ======================================================== -->
+    <div class="bg-slate-900/40 border border-slate-800/80 rounded-2xl p-6">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800 mb-4">
+        <div class="flex items-center space-x-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+          <h2 class="text-sm font-bold uppercase tracking-wider text-white">Live Incident Audit Registry</h2>
+        </div>
+        <div class="flex items-center space-x-3 text-xs text-slate-500">
+          <span class="flex items-center space-x-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Auto-Refreshing (5s)</span>
+          </span>
+          <button id="clearAllIncidentsBtn" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-rose-950 text-slate-400 hover:text-rose-400 border border-slate-800 transition flex items-center space-x-1">
+            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            <span>Clear Logs</span>
+          </button>
+          <button id="manualRefreshIncidentsBtn" title="Refresh Now" class="text-slate-400 hover:text-white transition p-1">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs text-slate-300">
+          <thead class="bg-slate-950/80 text-slate-400 border-b border-slate-800 uppercase text-[10px] tracking-wider">
+            <tr>
+              <th class="py-3 px-3 font-semibold">Ref ID</th>
+              <th class="py-3 px-3 font-semibold">Timestamp</th>
+              <th class="py-3 px-3 font-semibold">Source</th>
+              <th class="py-3 px-3 font-semibold">Confidence</th>
+              <th class="py-3 px-3 font-semibold">Weapon</th>
+              <th class="py-3 px-3 font-semibold">GPS Location</th>
+              <th class="py-3 px-3 font-semibold">Evidence Snapshot</th>
+              <th class="py-3 px-3 font-semibold text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="incidentsTableBody" class="divide-y divide-slate-800/60 font-normal">
+            <tr>
+              <td colspan="8" class="py-8 text-center text-slate-500">
+                Loading incidents from SQLite registry...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Snapshot Modal for Fullscreen Evidence Inspection -->
+  <div id="snapshotModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="relative bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full p-4 overflow-hidden shadow-2xl">
+      <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-800">
+        <h3 id="modalTitle" class="text-sm font-bold text-white">Evidence Snapshot Inspection</h3>
+        <button id="closeModalBtn" class="text-slate-400 hover:text-white p-1 rounded-lg">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+          </svg>
+        </button>
+      </div>
+      <div class="flex justify-center bg-black rounded-lg overflow-hidden">
+        <img id="modalImage" src="" alt="Incident Snapshot" class="max-h-[60vh] object-contain" />
+      </div>
+      <div class="mt-3 flex justify-between items-center text-xs text-slate-400">
+        <span id="modalMeta"></span>
+        <button id="modalCloseAction" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-medium">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Dashboard Script -->
+  <script>
+    // Tab Switching
+    const tabWebcamBtn = document.getElementById('tab-webcam-btn');
+    const tabUploadBtn = document.getElementById('tab-upload-btn');
+    const tabWebcamContent = document.getElementById('tab-webcam-content');
+    const tabUploadContent = document.getElementById('tab-upload-content');
+
+    tabWebcamBtn.addEventListener('click', () => {
+      tabWebcamBtn.className = "px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 text-white shadow-sm transition flex items-center space-x-1.5";
+      tabUploadBtn.className = "px-3.5 py-1.5 text-xs font-medium text-slate-400 hover:text-white rounded-lg transition flex items-center space-x-1.5";
+      tabWebcamContent.classList.remove('hidden');
+      tabUploadContent.classList.add('hidden');
+    });
+
+    tabUploadBtn.addEventListener('click', () => {
+      tabUploadBtn.className = "px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-rose-600 text-white shadow-sm transition flex items-center space-x-1.5";
+      tabWebcamBtn.className = "px-3.5 py-1.5 text-xs font-medium text-slate-400 hover:text-white rounded-lg transition flex items-center space-x-1.5";
+      tabUploadContent.classList.remove('hidden');
+      tabWebcamContent.classList.add('hidden');
+    });
+
+    // GPS Telemetry Handling
+    const gpsStatusPill = document.getElementById('gps-status-pill');
+    const gpsDot = document.getElementById('gps-dot');
+    const gpsAddress = document.getElementById('gps-address');
+    const gpsCoords = document.getElementById('gps-coords');
+    const refreshGpsBtn = document.getElementById('refreshGpsBtn');
+
+    async function sendGpsCoordinates(lat, lon) {
+      try {
+        const resp = await fetch('/api/update-gps', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lat, lon })
+        });
+        if (resp.ok) {
+          const data = await resp.json();
+          gpsAddress.textContent = data.address || `${lat.toFixed(4)}, ${lon.toFixed(4)}`;
+          gpsCoords.textContent = `${lat.toFixed(4)}° N, ${lon.toFixed(4)}° E`;
+          gpsDot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        }
+      } catch (err) {
+        console.warn("GPS update notice:", err);
+      }
+    }
+
+    function acquireBrowserGPS() {
+      if (!navigator.geolocation) {
+        gpsAddress.textContent = "Geolocation unsupported";
+        gpsDot.className = "w-2 h-2 rounded-full bg-rose-500";
+        return;
+      }
+
+      gpsStatusPill.classList.remove('hidden');
+      gpsAddress.textContent = "Acquiring GPS...";
+      gpsDot.className = "w-2 h-2 rounded-full bg-amber-400 animate-pulse";
+
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          const lat = position.coords.latitude;
+          const lon = position.coords.longitude;
+          sendGpsCoordinates(lat, lon);
+        },
+        (error) => {
+          console.warn("GPS acquisition notice:", error.message);
+          gpsAddress.textContent = "GPS Permission Denied";
+          gpsCoords.textContent = "Location Offline";
+          gpsDot.className = "w-2 h-2 rounded-full bg-slate-500";
+        },
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    }
+
+    window.addEventListener('DOMContentLoaded', acquireBrowserGPS);
+    refreshGpsBtn.addEventListener('click', acquireBrowserGPS);
+
+    // Webcam Start / Stop Controls
+    const toggleCameraBtn = document.getElementById('toggleCameraBtn');
+    const cameraBtnText = document.getElementById('cameraBtnText');
+    const cameraStatusText = document.getElementById('cameraStatusText');
+    const cameraStatusDot = document.getElementById('cameraStatusDot');
+    const webcamStream = document.getElementById('webcamStream');
+    const webcamPlaceholder = document.getElementById('webcamPlaceholder');
+
+    let isStreaming = false;
+
+    toggleCameraBtn.addEventListener('click', () => {
+      if (!isStreaming) {
+        webcamStream.src = "/video_feed";
+        webcamStream.classList.remove('hidden');
+        webcamPlaceholder.classList.add('hidden');
+        cameraBtnText.textContent = "Stop Camera";
+        toggleCameraBtn.classList.remove('bg-rose-600', 'hover:bg-rose-500');
+        toggleCameraBtn.classList.add('bg-slate-800', 'hover:bg-slate-700', 'text-slate-200');
+        cameraStatusText.textContent = "Camera active • Inference streaming";
+        cameraStatusDot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse";
+        isStreaming = true;
+      } else {
+        webcamStream.src = "";
+        webcamStream.classList.add('hidden');
+        webcamPlaceholder.classList.remove('hidden');
+        cameraBtnText.textContent = "Start Camera";
+        toggleCameraBtn.classList.remove('bg-slate-800', 'hover:bg-slate-700', 'text-slate-200');
+        toggleCameraBtn.classList.add('bg-rose-600', 'hover:bg-rose-500', 'text-white');
+        cameraStatusText.textContent = "Device offline";
+        cameraStatusDot.className = "w-2.5 h-2.5 rounded-full bg-slate-600";
+        isStreaming = false;
+      }
+    });
+
+    // Video Upload Forensic Handling
+    const dropZone = document.getElementById('dropZone');
+    const videoFileInput = document.getElementById('videoFileInput');
+    const selectedFileName = document.getElementById('selectedFileName');
+    const clearSelectedFileBtn = document.getElementById('clearSelectedFileBtn');
+    const deleteAllUploadsBtn = document.getElementById('deleteAllUploadsBtn');
+    const clearAllIncidentsBtn = document.getElementById('clearAllIncidentsBtn');
+    const uploadForm = document.getElementById('uploadForm');
+    const uploadSubmitBtn = document.getElementById('uploadSubmitBtn');
+    const uploadBtnText = document.getElementById('uploadBtnText');
+    const uploadSpinner = document.getElementById('uploadSpinner');
+
+    const analysisCard = document.getElementById('analysisCard');
+    const jobStatusBadge = document.getElementById('jobStatusBadge');
+    const reportFrames = document.getElementById('reportFrames');
+    const reportConfidence = document.getElementById('reportConfidence');
+    const reportWeapon = document.getElementById('reportWeapon');
+    const reportVerdict = document.getElementById('reportVerdict');
+
+    dropZone.addEventListener('click', () => videoFileInput.click());
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('border-rose-500');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-rose-500');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('border-rose-500');
+      if (e.dataTransfer.files.length > 0) {
+        videoFileInput.files = e.dataTransfer.files;
+        handleFileSelection();
+      }
+    });
+
+    videoFileInput.addEventListener('change', handleFileSelection);
+
+    function handleFileSelection() {
+      if (videoFileInput.files.length > 0) {
+        selectedFileName.textContent = videoFileInput.files[0].name;
+        clearSelectedFileBtn.classList.remove('hidden');
+        uploadSubmitBtn.disabled = false;
+      } else {
+        selectedFileName.textContent = "No file chosen";
+        clearSelectedFileBtn.classList.add('hidden');
+        uploadSubmitBtn.disabled = true;
+      }
+    }
+
+    clearSelectedFileBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      videoFileInput.value = '';
+      handleFileSelection();
+    });
+
+    deleteAllUploadsBtn.addEventListener('click', async () => {
+      if (!confirm("Are you sure you want to delete all uploaded video files from the server?")) return;
+      try {
+        const res = await fetch('/api/uploads', { method: 'DELETE' });
+        if (res.ok) {
+          const data = await res.json();
+          alert(`Successfully deleted ${data.deleted_files} uploaded video files from server storage.`);
+          videoFileInput.value = '';
+          handleFileSelection();
+        } else {
+          alert("Failed to delete uploads.");
+        }
+      } catch (err) {
+        alert("Error deleting uploads: " + err.message);
+      }
+    });
+
+    uploadForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!videoFileInput.files.length) return;
+
+      const file = videoFileInput.files[0];
+      const formData = new FormData();
+      formData.append('video', file);
+
+      uploadSubmitBtn.disabled = true;
+      uploadSpinner.classList.remove('hidden');
+      uploadBtnText.textContent = "Uploading...";
+      analysisCard.classList.remove('hidden');
+      jobStatusBadge.className = "px-2.5 py-1 text-xs font-semibold rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/30";
+      jobStatusBadge.textContent = "Uploading Video";
+      reportVerdict.className = "text-base font-bold text-slate-400";
+      reportVerdict.textContent = "Uploading file...";
+
+      try {
+        const response = await fetch('/upload-video', {
+          method: 'POST',
+          body: formData,
+        });
+
+        if (!response.ok) {
+          const err = await response.json().catch(() => ({}));
+          throw new Error(err.detail || "Upload failed");
+        }
+
+        const data = await response.json();
+        const jobId = data.job_id;
+        pollUploadStatus(jobId);
+
+      } catch (err) {
+        alert("Upload error: " + err.message);
+        uploadSubmitBtn.disabled = false;
+        uploadSpinner.classList.add('hidden');
+        uploadBtnText.textContent = "Submit for Forensic Analysis";
+      }
+    });
+
+    function pollUploadStatus(jobId) {
+      uploadBtnText.textContent = "Analyzing Video Frames...";
+      jobStatusBadge.textContent = "Inference In Progress";
+
+      const interval = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/upload-status/${jobId}`);
+          if (!res.ok) return;
+
+          const job = await res.json();
+          reportFrames.textContent = job.frames_processed;
+          reportConfidence.textContent = (job.max_confidence * 100).toFixed(1) + "%";
+          reportWeapon.textContent = job.weapon ? job.weapon.toUpperCase() : "None";
+
+          if (job.status === "completed") {
+            clearInterval(interval);
+            uploadSubmitBtn.disabled = false;
+            uploadSpinner.classList.add('hidden');
+            uploadBtnText.textContent = "Submit for Forensic Analysis";
+
+            if (job.violence_detected) {
+              jobStatusBadge.className = "px-2.5 py-1 text-xs font-semibold rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/40";
+              jobStatusBadge.textContent = "VIOLENCE DETECTED";
+              reportVerdict.className = "text-base font-bold text-rose-500";
+              reportVerdict.textContent = "ALERT: Violence Detected";
+            } else {
+              jobStatusBadge.className = "px-2.5 py-1 text-xs font-semibold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/40";
+              jobStatusBadge.textContent = "ANALYSIS COMPLETE: SAFE";
+              reportVerdict.className = "text-base font-bold text-emerald-400";
+              reportVerdict.textContent = "STATUS: Safe (No Threat)";
+            }
+            fetchIncidents();
+          } else if (job.status === "error") {
+            clearInterval(interval);
+            uploadSubmitBtn.disabled = false;
+            uploadSpinner.classList.add('hidden');
+            uploadBtnText.textContent = "Submit for Forensic Analysis";
+            jobStatusBadge.className = "px-2.5 py-1 text-xs font-semibold rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/40";
+            jobStatusBadge.textContent = "ANALYSIS ERROR";
+            reportVerdict.textContent = "Error: " + (job.error || "Failed");
+          }
+        } catch (e) {
+          console.error("Polling error:", e);
+        }
+      }, 1500);
+    }
+
+    // ========================================================
+    // Incident Registry Auto-Polling & PDF Export (Phase 6)
+    // ========================================================
+    const incidentsTableBody = document.getElementById('incidentsTableBody');
+    const manualRefreshIncidentsBtn = document.getElementById('manualRefreshIncidentsBtn');
+    const snapshotModal = document.getElementById('snapshotModal');
+    const modalImage = document.getElementById('modalImage');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalMeta = document.getElementById('modalMeta');
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    const modalCloseAction = document.getElementById('modalCloseAction');
+
+    function openSnapshotModal(imgSrc, title, meta) {
+      modalImage.src = imgSrc;
+      modalTitle.textContent = title;
+      modalMeta.textContent = meta;
+      snapshotModal.classList.remove('hidden');
+    }
+
+    function closeSnapshotModal() {
+      snapshotModal.classList.add('hidden');
+      modalImage.src = "";
+    }
+
+    closeModalBtn.addEventListener('click', closeSnapshotModal);
+    modalCloseAction.addEventListener('click', closeSnapshotModal);
+    snapshotModal.addEventListener('click', (e) => {
+      if (e.target === snapshotModal) closeSnapshotModal();
+    });
+
+    async function fetchIncidents() {
+      try {
+        const resp = await fetch('/api/incidents');
+        if (!resp.ok) return;
+
+        const data = await resp.json();
+        const incidents = data.incidents || [];
+
+        if (incidents.length === 0) {
+          incidentsTableBody.innerHTML = `
+            <tr>
+              <td colspan="8" class="py-8 text-center text-slate-500">
+                No threat incidents recorded yet. Incidents triggered by live stream or video upload will populate here automatically.
+              </td>
+            </tr>
+          `;
+          return;
+        }
+
+        let html = '';
+        for (const inc of incidents) {
+          const confPct = (parseFloat(inc.confidence) * 100).toFixed(1) + '%';
+          const weaponBadge = inc.weapon
+            ? `<span class="px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/30 font-semibold">${inc.weapon.toUpperCase()}</span>`
+            : `<span class="text-slate-500">None</span>`;
+
+          const mapsUrl = (inc.latitude && inc.longitude)
+            ? `<a href="https://www.google.com/maps?q=${inc.latitude},${inc.longitude}" target="_blank" class="text-rose-400 hover:text-rose-300 underline underline-offset-2 flex items-center space-x-1 mt-0.5">
+                <span>View Map</span>
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+               </a>`
+            : '';
+
+          const snapshotPreview = inc.snapshot_path
+            ? `<div class="cursor-pointer group relative inline-block rounded overflow-hidden border border-slate-700 w-14 h-9 bg-black" onclick="openSnapshotModal('/${inc.snapshot_path}', 'Incident #${inc.id} Snapshot', '${inc.timestamp} • ${confPct}')">
+                <img src="/${inc.snapshot_path}" alt="Thumb" class="w-full h-full object-cover group-hover:scale-110 transition" />
+                <div class="absolute inset-0 bg-rose-500/20 opacity-0 group-hover:opacity-100 transition flex items-center justify-center">
+                  <svg class="w-3.5 h-3.5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                </div>
+               </div>`
+            : `<span class="text-slate-600 text-[10px]">No Snapshot</span>`;
+
+          html += `
+            <tr class="hover:bg-slate-900/50 transition">
+              <td class="py-3 px-3 font-semibold text-white code-font">#${inc.id}</td>
+              <td class="py-3 px-3 text-slate-300 text-[11px] whitespace-nowrap">${inc.timestamp}</td>
+              <td class="py-3 px-3">
+                <span class="px-2 py-0.5 rounded text-[10px] font-medium ${inc.source.includes('Webcam') ? 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/30' : 'bg-purple-500/10 text-purple-400 border border-purple-500/30'}">
+                  ${inc.source}
+                </span>
+              </td>
+              <td class="py-3 px-3 font-bold text-rose-400 code-font">${confPct}</td>
+              <td class="py-3 px-3">${weaponBadge}</td>
+              <td class="py-3 px-3 text-[11px] max-w-[220px]">
+                <div class="truncate text-slate-300" title="${inc.address || ''}">${inc.address || 'Unavailable'}</div>
+                ${mapsUrl}
+              </td>
+              <td class="py-3 px-3">${snapshotPreview}</td>
+              <td class="py-3 px-3 text-right space-x-1.5 whitespace-nowrap">
+                <a href="/api/incidents/${inc.id}/report.pdf" download class="inline-flex items-center space-x-1 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] text-slate-300 transition shadow-sm">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                  <span>PDF</span>
+                </a>
+                <button onclick="deleteSingleIncident(${inc.id})" title="Delete Incident" class="inline-flex items-center p-1 rounded bg-slate-900 hover:bg-rose-950 text-slate-500 hover:text-rose-400 border border-slate-800 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                </button>
+              </td>
+            </tr>
+          `;
+        }
+
+        incidentsTableBody.innerHTML = html;
+      } catch (err) {
+        console.warn("Incident poll notice:", err);
+      }
+    }
+
+    // Auto-poll incidents every 5 seconds
+    fetchIncidents();
+    setInterval(fetchIncidents, 5000);
+    manualRefreshIncidentsBtn.addEventListener('click', fetchIncidents);
+
+    // Delete Single Incident
+    window.deleteSingleIncident = async function(incidentId) {
+      if (!confirm(`Delete Incident #${incidentId} and its snapshot?`)) return;
+      try {
+        const resp = await fetch(`/api/incidents/${incidentId}`, { method: 'DELETE' });
+        if (resp.ok) {
+          fetchIncidents();
+        } else {
+          alert("Failed to delete incident.");
+        }
+      } catch (err) {
+        alert("Error deleting incident: " + err.message);
+      }
+    };
+
+    // Clear All Incidents
+    clearAllIncidentsBtn.addEventListener('click', async () => {
+      if (!confirm("Are you sure you want to clear all incident logs and snapshots from the database?")) return;
+      try {
+        const resp = await fetch('/api/incidents', { method: 'DELETE' });
+        if (resp.ok) {
+          fetchIncidents();
+        } else {
+          alert("Failed to clear incidents.");
+        }
+      } catch (err) {
+        alert("Error clearing incidents: " + err.message);
+      }
+    });
+  </script>
+</body>
+</html>
